@@ -1,19 +1,19 @@
 # 带证据引用与可信拒答的领域知识库问答系统（Domain RAG QA）
 
-本项目为课程设计**工程题目 1** 的 **80 分标准高起点初稿**，全流程已对接 Tailscale 本地大模型接口（`http://100.66.152.126:8888/v1`），内置 8 份高校研究生培养与管理规章制度、45 条分级评测集（含 30 条可回答 + 15 条领域外/擦边球拒答题）、三种检索方案对比脚本、LLM-as-a-Judge 全指标评测、两项消融实验脚本与三标签页 Streamlit 演示系统。
+本项目为课程设计**工程题目 1** 的模块化工程实现，支持任意 OpenAI 兼容大模型 API（本地部署或云端接口），内置 8 份高校研究生培养与管理规章制度、45 条分级评测集（含 30 条可回答 + 15 条领域外/擦边球拒答题）、三种检索方案对比脚本、LLM-as-a-Judge 全指标评测、两项消融实验脚本与三标签页 Streamlit 演示系统。
 
 ---
 
-## 1. 无 Tailscale 组员如何用自己的 API 完成复现
+## 1. 模型 API 配置
 
-仓库默认配置指向组长的 Tailscale 本地模型。**没有 Tailscale 的组员无需改动 `configs/config.yaml`**，只需在运行任何复现脚本前，任选以下一种方式接入自己的 OpenAI 兼容 API（支持 **DeepSeek / 通义千问 / 硅基流动 / 本机 Ollama**）：
+运行复现脚本前，任选以下一种方式配置你的 OpenAI 兼容模型 API（支持 **DeepSeek / 通义千问 / 硅基流动 / 本机 Ollama / 本地 vLLM 等**）：
 
-- **方式 A（推荐，一次配置永久生效）**：复制本地私有模板并填入自己的 Key（该文件已在 `.gitignore` 中，不会上传泄露密钥）：
+- **方式 A（推荐，一次配置长期生效）**：复制本地私有模板并填入自己的 `base_url`、`api_key` 与 `model`（该文件已在 `.gitignore` 中，不会上传泄露密钥）：
   ```powershell
   copy configs\config.local.example.yaml configs\config.local.yaml
-  # 打开 configs/config.local.yaml，取消对应平台注释并填入 api_key 与 model
+  # 打开 configs/config.local.yaml，取消对应平台注释并填入自己的 API 配置
   ```
-- **方式 B（环境变量临时覆盖）**：
+- **方式 B（环境变量临时指定）**：
   ```powershell
   $env:RAG_API_BASE_URL="https://api.deepseek.com/v1"
   $env:RAG_API_KEY="sk-你的密钥"

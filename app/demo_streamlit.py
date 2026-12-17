@@ -40,7 +40,7 @@ with st.sidebar:
     st.header("⚙️ 参数配置")
     top_k = st.slider("召回证据数量 (Top-K)", min_value=1, max_value=8, value=pipe.top_k)
 
-    with st.expander("🔌 自定义模型 API（无 Tailscale 组员用）", expanded=False):
+    with st.expander("🔌 自定义模型 API", expanded=False):
         custom_base = st.text_input(
             "API Base URL",
             value=pipe.llm_client.base_url,

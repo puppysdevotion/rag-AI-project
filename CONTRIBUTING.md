@@ -32,9 +32,9 @@
 
 ---
 
-## 三、 无 Tailscale 组员如何接入自己的 API（4 种方式任选）
+## 三、 配置个人模型 API（4 种方式任选）
 
-仓库默认配置指向组长的 Tailscale 本地模型。**没有 Tailscale 的组员完全不需要改 `configs/config.yaml`**，任选以下一种方式即可 30 秒接入自己的 API（支持 DeepSeek、通义千问、硅基流动、本机 Ollama 等所有 OpenAI 兼容接口）：
+运行复现或开发调试时，无需修改 `configs/config.yaml`，任选以下一种方式即可接入任意 OpenAI 兼容接口（支持 DeepSeek、通义千问、硅基流动、本机 Ollama 或本地部署模型）：
 
 ### 方式 1（最推荐）：创建本地私有配置 `configs/config.local.yaml`
 ```powershell
