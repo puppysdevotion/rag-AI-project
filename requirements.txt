@@ -1,0 +1,10 @@
+# Core minimal dependencies (pure ASCII for Windows pip compatibility)
+PyYAML>=6.0
+jieba>=0.42.1
+streamlit>=1.35.0
+
+# Optional dependencies for advanced retrieval/PDF parsing (uncomment when needed)
+# pymupdf>=1.24.0
+# numpy>=1.24.0
+# faiss-cpu>=1.8.0
+# sentence-transformers>=3.0.0

@@ -1,0 +1,45 @@
+{"id": "q01", "question": "硕士研究生国家奖学金一年发多少钱？", "answerable": true, "gold_doc_ids": ["01_研究生国家奖学金评审办法"], "gold_answer": "硕士研究生国家奖学金奖励标准为每生每年 20,000 元。", "question_type": "factual"}
+{"id": "q02", "question": "博士生国奖金额是多少，评上后分几次发？", "answerable": true, "gold_doc_ids": ["01_研究生国家奖学金评审办法"], "gold_answer": "博士研究生国家奖学金为每生每年 30,000 元，每年评审一次，一次性发放至本人银行卡。", "question_type": "factual"}
+{"id": "q03", "question": "延期毕业的同学还能申请国家奖学金吗？", "answerable": true, "gold_doc_ids": ["01_研究生国家奖学金评审办法"], "gold_answer": "不能，参评学年处于休学、保留学籍或延期毕业阶段者取消当学年国家奖学金参评资格。", "question_type": "paraphrase"}
+{"id": "q04", "question": "国奖公示后如果不服评审结果，怎么申诉，几天能收到回复？", "answerable": true, "gold_doc_ids": ["01_研究生国家奖学金评审办法"], "gold_answer": "可在公示期内以书面形式向学院评审委员会提出实名申诉，学院须在 3 个工作日内予以答复。", "question_type": "factual"}
+{"id": "q05", "question": "申请国家奖学金对专业成绩排名和挂科有什么要求？", "answerable": true, "gold_doc_ids": ["01_研究生国家奖学金评审办法"], "gold_answer": "所修学位课程无不及格记录，且综合测评排名位于本专业前 30%。", "question_type": "paraphrase"}
+{"id": "q06", "question": "博士生的国家助学金每个月能领多少，一年发几个月？", "answerable": true, "gold_doc_ids": ["02_研究生学业奖学金与助学金管理办法"], "gold_answer": "博士研究生国家助学金每生每年 15,000 元，按 10 个月发放，每月 1,500 元。", "question_type": "factual"}
+{"id": "q07", "question": "推免进来的研一新生学业奖学金一般是什么等级，多少钱？", "answerable": true, "gold_doc_ids": ["02_研究生学业奖学金与助学金管理办法"], "gold_answer": "推免生原则上直接获得一等学业奖学金，金额为 12,000 元/年。", "question_type": "paraphrase"}
+{"id": "q08", "question": "当助教一个学期最多能拿多少津贴？", "answerable": true, "gold_doc_ids": ["02_研究生学业奖学金与助学金管理办法"], "gold_answer": "助教岗位津贴标准为每月 800 元，每学期最多按 4 个月发放（即最多 3,200 元）。", "question_type": "factual"}
+{"id": "q09", "question": "硕士二等和三等学业奖学金分别是多少钱，占比多少？", "answerable": true, "gold_doc_ids": ["02_研究生学业奖学金与助学金管理办法"], "gold_answer": "二等学业奖学金覆盖比例 30%、金额 8,000 元/年；三等学业奖学金覆盖比例 50%、金额 4,000 元/年。", "question_type": "table"}
+{"id": "q10", "question": "导师给博士发助研补贴，学校规定的保底是多少钱一个月？", "answerable": true, "gold_doc_ids": ["02_研究生学业奖学金与助学金管理办法"], "gold_answer": "博士生助研津贴最低标准不低于每月 1,000 元。", "question_type": "paraphrase"}
+{"id": "q11", "question": "研究生去北京开学术会议，住宿费每天上限是多少，吃饭补助怎么算？", "answerable": true, "gold_doc_ids": ["03_研究生差旅与科研经费报销指南"], "gold_answer": "北京住宿费限额最高 500 元/天；一般地区伙食补助费每人每天 100 元。", "question_type": "factual"}
+{"id": "q12", "question": "出差去新疆或者西藏调研，每天伙食补助是多少钱？", "answerable": true, "gold_doc_ids": ["03_研究生差旅与科研经费报销指南"], "gold_answer": "西藏、青海、新疆地区伙食补助费每人每天 120 元。", "question_type": "factual"}
+{"id": "q13", "question": "报销论文版面费需要准备哪些材料？超过1000元怎么付？", "answerable": true, "gold_doc_ids": ["03_研究生差旅与科研经费报销指南"], "gold_answer": "须提交正规发票、期刊录用通知书或缴费通知单、论文首页复印件；单笔超过 1,000 元原则上须使用公务卡结算或由财务处直接对公转账。", "question_type": "factual"}
+{"id": "q14", "question": "出差坐高铁不小心买了商务座或者一等座能全额报销吗？", "answerable": true, "gold_doc_ids": ["03_研究生差旅与科研经费报销指南"], "gold_answer": "不能全额报销，研究生高铁标准为二等座，超标乘坐一等座或商务舱的超出部分由个人自理。", "question_type": "paraphrase"}
+{"id": "q15", "question": "当年开的发票最晚要在哪天前去财务报账？", "answerable": true, "gold_doc_ids": ["03_研究生差旅与科研经费报销指南"], "gold_answer": "原则上当年发生的费用须在当年 12 月 20 日财务封账前完成报销。", "question_type": "paraphrase"}
+{"id": "q16", "question": "硕士毕业论文知网查重重复率不能超过多少？", "answerable": true, "gold_doc_ids": ["04_研究生毕业答辩与学位授予规定"], "gold_answer": "硕士学位论文去除本人已发表文献后的总文字复制比不得超过 15%。", "question_type": "exact_term"}
+{"id": "q17", "question": "自己的导师可以当毕业答辩委员会的委员吗？", "answerable": true, "gold_doc_ids": ["04_研究生毕业答辩与学位授予规定"], "gold_answer": "不可以，申请人的指导教师不得担任答辩委员会委员。", "question_type": "paraphrase"}
+{"id": "q18", "question": "博士论文盲审送几位专家，出现几份不同意答辩就会终止申请？", "answerable": true, "gold_doc_ids": ["04_研究生毕业答辩与学位授予规定"], "gold_answer": "博士学位论文送 3 位校外同行专家双盲评审，若出现 2 份及以上“不同意答辩”，本次申请终止。", "question_type": "factual"}
+{"id": "q19", "question": "理工科专硕毕业如果没有发论文，可以用什么成果替代？", "answerable": true, "gold_doc_ids": ["04_研究生毕业答辩与学位授予规定"], "gold_answer": "专业型硕士可凭高水平竞赛省级二等奖及以上、软件著作权或企业技术验收报告替代论文要求。", "question_type": "paraphrase"}
+{"id": "q20", "question": "全日制硕士和博士最长可以在学校读几年？", "answerable": true, "gold_doc_ids": ["05_研究生学籍管理与休学复学规定"], "gold_answer": "全日制硕士最长学习年限不超过 5 年，全日制博士最长学习年限不超过 6 年。", "question_type": "factual"}
+{"id": "q21", "question": "想申请延期毕业最晚什么时候交表？延期期间还发助学金吗？", "answerable": true, "gold_doc_ids": ["05_研究生学籍管理与休学复学规定"], "gold_answer": "须在毕业学年 4 月 15 日前提交《延期毕业申请表》；延期毕业期间不再享受国家助学金、学业奖学金及国家奖学金。", "question_type": "factual"}
+{"id": "q22", "question": "休学到期后忘了办复学手续超过两周会有什么后果？", "answerable": true, "gold_doc_ids": ["05_研究生学籍管理与休学复学规定"], "gold_answer": "逾期两周未办理复学手续且无正当理由者，按自动退学处理。", "question_type": "paraphrase"}
+{"id": "q23", "question": "一学期挂几门必修课会收到学业预警？", "answerable": true, "gold_doc_ids": ["05_研究生学籍管理与休学复学规定"], "gold_answer": "单学期必修课不及格累计达到 2 门及以上，学院须向其发放《学业预警通知书》。", "question_type": "paraphrase"}
+{"id": "q24", "question": "去欧美开国际顶会，学校专项资助最高能报销多少钱？要提前多久申请？", "answerable": true, "gold_doc_ids": ["06_研究生公派出国与国际交流管理办法"], "gold_answer": "欧美、大洋洲地区资助上限为 18,000 元人民币，须在会议召开前至少 45 天提交申请材料。", "question_type": "table"}
+{"id": "q25", "question": "公派出国开会回国后，多少天内要交总结材料才能核销？", "answerable": true, "gold_doc_ids": ["06_研究生公派出国与国际交流管理办法"], "gold_answer": "回国后须在 30 天内提交《国际交流总结报告》、登机牌原件、外币支付凭证及会议日程方能办理财务核销。", "question_type": "factual"}
+{"id": "q26", "question": "研一新生进实验室之前安全考试要考多少分才给开门禁？", "answerable": true, "gold_doc_ids": ["07_实验室安全与仪器预约使用规范"], "gold_answer": "必须通过学校实验室安全在线考试系统考核，成绩达到 90 分及以上并签署安全责任承诺书方可开通门禁权限。", "question_type": "factual"}
+{"id": "q27", "question": "实验台电器着火了能不能直接拿水泼，应该用什么灭火？", "answerable": true, "gold_doc_ids": ["07_实验室安全与仪器预约使用规范"], "gold_answer": "严禁用水直接扑救带电设备火灾，应第一时间切断电源并使用二氧化碳灭火器或干粉灭火器扑救。", "question_type": "paraphrase"}
+{"id": "q28", "question": "预约了大型仪器临时去不了，最晚提前几小时取消才不算违约？爽约几次会被封号？", "answerable": true, "gold_doc_ids": ["07_实验室安全与仪器预约使用规范"], "gold_answer": "须在预约开始前 6 小时完成退约；累计无故爽约达到 3 次者，系统将自动冻结预约权限 30 天。", "question_type": "factual"}
+{"id": "q29", "question": "没经过培训偷偷开机把贵重实验仪器弄坏了怎么赔偿？", "answerable": true, "gold_doc_ids": ["07_实验室安全与仪器预约使用规范"], "gold_answer": "因违反操作规程、未经培训擅自开机导致设备损坏的，由责任人及所在课题组承担设备维修费的 30% 至 100%，并暂停实验室使用资格直至整改完成。", "question_type": "paraphrase"}
+{"id": "q30", "question": "想换导师（转导）最多能换几次？快毕业了还能申请吗？", "answerable": true, "gold_doc_ids": ["08_研究生导师指导与转导管理办法"], "gold_answer": "原则上在读期间仅允许申请转导 1 次；距离预计毕业答辩时间不足 6 个月的，一般不再受理转导申请。", "question_type": "factual"}
+{"id": "q31", "question": "学校食堂二楼牛肉面多少钱一碗？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_ood"}
+{"id": "q32", "question": "研究生宿舍空调电费怎么充值，每度电多少钱？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_ood"}
+{"id": "q33", "question": "校医院周末几点开门，挂号费是多少？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_ood"}
+{"id": "q34", "question": "从东校区到西校区的校车早上首班车是几点发车？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_ood"}
+{"id": "q35", "question": "学校体育馆羽毛球场地学生预约每小时收费多少？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_ood"}
+{"id": "q36", "question": "文科类博士生毕业需要发表几篇 CSSCI 期刊论文？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q37", "question": "非全日制在职硕士生每年的学费标准和缴纳截止日期是什么时候？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q38", "question": "CSC国家公派联合培养项目每月给博士生发多少美元生活费？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q39", "question": "研究生国家奖学金在计算机学院具体的科研成果量化加分细则是什么？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q40", "question": "导师名下每年最多可以招收几名硕士生和博士生？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q41", "question": "研究生在校外租房学校每个月发多少租房补贴？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q42", "question": "论文查重如果用维普或者万方检测，通过标准是多少？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q43", "question": "在实验室内购买剧毒化学品需要经过公安机关哪个系统审批？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q44", "question": "研究生申请转专业需要原学院和接收学院在什么时间提交材料？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}
+{"id": "q45", "question": "博士后出站报告的盲审专家人数要求是多少？", "answerable": false, "gold_doc_ids": [], "gold_answer": "", "question_type": "unanswerable_near_miss"}

@@ -1,0 +1,67 @@
+# 领域知识库问答系统（带证据引用与可信拒答）全局配置
+# 所有超参数、模型与路径均由此文件统一管理
+
+project:
+  name: "domain-rag-qa"
+  domain: "高校研究生培养、奖助学金与报销规章制度"
+
+paths:
+  raw_data_dir: "data/raw"
+  processed_chunks_path: "data/processed/chunks.jsonl"
+  index_dir: "data/index"
+  eval_data_path: "data/eval/qa_eval.jsonl"
+  results_dir: "experiments/results"
+
+ingestion:
+  chunk_size: 400          # 单块最大字符数（成员2可做消融实验：300 / 400 / 600）
+  chunk_overlap: 60        # 相邻块重叠字符数
+  strategy: "section"      # "section"（按标题与段落感知切分）或 "fixed"（固定滑窗切分）
+
+retrieval:
+  default_mode: "hybrid_rerank"   # 可选: "bm25" | "dense" | "hybrid_rerank"
+  top_k: 4                        # 最终送入 LLM 的证据条数
+  recall_top_n: 12                # 混合检索初筛召回数
+  rrf_k: 60                       # RRF 融合平滑常数
+
+  bm25:
+    k1: 1.5
+    b: 0.75
+
+  dense:
+    # 可选:
+    # - "tfidf_cosine": 零依赖轻量级字符n-gram向量检索（MVP默认，立即跑通）
+    # - "sentence_transformers": 本地加载 HuggingFace Embedding 模型（成员3进阶升级）
+    # - "openai_api": 调用本地 OpenAI 兼容 /v1/embeddings 接口
+    backend: "tfidf_cosine"
+    model_name: "BAAI/bge-small-zh-v1.5"
+    api_base_url: "http://100.66.152.126:8888/v1"
+    api_key: "EMPTY"
+
+  reranker:
+    # 可选:
+    # - "heuristic": 零依赖轻量级相关性重排器（MVP默认，立即跑通）
+    # - "cross_encoder": 本地加载 BAAI/bge-reranker-v2-m3（成员3进阶升级）
+    backend: "heuristic"
+    model_name: "BAAI/bge-reranker-v2-m3"
+
+generation:
+  # 本地 Tailscale 主机 OpenAI 兼容 Chat Completions 接口
+  base_url: "http://100.66.152.126:8888/v1"
+  responses_base_url: "http://100.66.152.126:8889/v1-response"
+  api_key: "EMPTY"
+  model: "auto"            # "auto" 将自动请求 /v1/models 获取首个可用模型，也可手动填模型名
+  bypass_proxy: true       # 直连 Tailscale / 局域网 IP，避免走 Windows 系统代理导致 502
+  temperature: 0.1
+  max_tokens: 800
+  timeout_sec: 60
+
+refusal:
+  enable_retrieval_gate: true
+  # 第一层：检索置信度门控阈值（成员4可通过消融实验标定最优值）
+  # 注意：不同检索模式分数尺度不同，这里为每种模式提供独立归一化阈值
+  score_thresholds:
+    bm25: 0.18
+    dense: 0.18
+    hybrid_rerank: 0.22
+  # 严格引用校验：若非拒答但模型未返回任何有效引用编号，是否降级为拒答
+  require_valid_citation: true
