@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.config_loader import resolve_path
+from src.generation.llm_client import LocalOpenAIClient
 from src.pipeline import DomainRAGPipeline
 
 st.set_page_config(
@@ -38,6 +39,35 @@ st.caption(
 with st.sidebar:
     st.header("⚙️ 参数配置")
     top_k = st.slider("召回证据数量 (Top-K)", min_value=1, max_value=8, value=pipe.top_k)
+
+    with st.expander("🔌 自定义模型 API（无 Tailscale 组员用）", expanded=False):
+        custom_base = st.text_input(
+            "API Base URL",
+            value=pipe.llm_client.base_url,
+            help="支持 DeepSeek / 通义千问 / 硅基流动 / 本机 Ollama 等 OpenAI 兼容地址",
+        )
+        custom_key = st.text_input(
+            "API Key",
+            value=pipe.llm_client.api_key,
+            type="password",
+        )
+        custom_model = st.text_input(
+            "Model 名称",
+            value=pipe.llm_client._configured_model,
+            help="本地模型可填 auto，云端 API 请填具体模型名（如 deepseek-chat / qwen-plus）",
+        )
+        if st.button("应用 API 配置", use_container_width=True):
+            new_client = LocalOpenAIClient(
+                base_url=custom_base.strip(),
+                api_key=custom_key.strip() or "EMPTY",
+                model=custom_model.strip() or "auto",
+                timeout_sec=pipe.llm_client.timeout_sec,
+                bypass_proxy="auto",
+            )
+            pipe.llm_client = new_client
+            pipe.generator.llm = new_client
+            st.success("已切换当前会话模型接口！")
+
     st.divider()
     st.subheader("🧪 快捷测试样例")
     sample_questions = [

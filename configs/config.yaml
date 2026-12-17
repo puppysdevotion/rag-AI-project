@@ -50,7 +50,7 @@ generation:
   responses_base_url: "http://100.66.152.126:8889/v1-response"
   api_key: "EMPTY"
   model: "auto"            # "auto" 将自动请求 /v1/models 获取首个可用模型，也可手动填模型名
-  bypass_proxy: true       # 直连 Tailscale / 局域网 IP，避免走 Windows 系统代理导致 502
+  bypass_proxy: "auto"     # "auto": Tailscale/内网自动直连，公网云端 API 自动适配系统代理
   temperature: 0.1
   max_tokens: 800
   timeout_sec: 60

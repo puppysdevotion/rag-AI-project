@@ -75,7 +75,7 @@ class DomainRAGPipeline:
             api_key=gen_cfg.get("api_key", "EMPTY"),
             model=gen_cfg.get("model", "auto"),
             timeout_sec=int(gen_cfg.get("timeout_sec", 60)),
-            bypass_proxy=bool(gen_cfg.get("bypass_proxy", True)),
+            bypass_proxy=gen_cfg.get("bypass_proxy", "auto"),
         )
         self.generator = GroundedAnswerGenerator(
             llm_client=self.llm_client,

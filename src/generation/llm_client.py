@@ -1,15 +1,30 @@
-"""本地 OpenAI 兼容 LLM 客户端（零额外依赖，默认绕过系统代理直连 Tailscale 主机）"""
+"""本地/云端 OpenAI 兼容 LLM 客户端（智能判断 Tailscale/内网直连绕过代理，公网 API 正常走系统代理）"""
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
+
+
+def _is_private_or_tailscale(url: str) -> bool:
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    if host in {"localhost", "127.0.0.1", "::1"}:
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+        # 私有内网 + Tailscale CGNAT 网段 (100.64.0.0/10)
+        tailscale_net = ipaddress.ip_network("100.64.0.0/10")
+        return ip.is_private or ip.is_loopback or (ip in tailscale_net)
+    except ValueError:
+        return False
 
 
 class LocalOpenAIClient:
-    """支持 Chat Completions (/v1/chat/completions) 与自动模型发现 (/v1/models)"""
+    """支持任意 OpenAI 兼容 Chat Completions 接口（Tailscale / Ollama / DeepSeek / 通义千问 / 硅基流动）"""
 
     def __init__(
         self,
@@ -17,18 +32,23 @@ class LocalOpenAIClient:
         api_key: str = "EMPTY",
         model: str = "auto",
         timeout_sec: int = 60,
-        bypass_proxy: bool = True,
+        bypass_proxy: Union[bool, str] = "auto",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self._configured_model = model
         self._resolved_model: Optional[str] = None if model == "auto" else model
         self.timeout_sec = timeout_sec
-        self.bypass_proxy = bypass_proxy
-        # bypass_proxy=True 时忽略 Windows/环境变量中的 HTTP 代理，防止 Tailscale IP 报 502 Bad Gateway
+
+        if isinstance(bypass_proxy, str) and bypass_proxy.lower() == "auto":
+            should_bypass = _is_private_or_tailscale(self.base_url)
+        else:
+            should_bypass = bool(bypass_proxy)
+
+        self.bypass_proxy = should_bypass
         self._opener = (
             urllib.request.build_opener(urllib.request.ProxyHandler({}))
-            if bypass_proxy
+            if should_bypass
             else urllib.request.build_opener()
         )
 
@@ -53,16 +73,17 @@ class LocalOpenAIClient:
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="ignore")
             raise RuntimeError(
-                f"请求 {self.base_url}/models 失败 HTTP {e.code}: {body or e.reason}"
+                f"请求 {self.base_url}/models 失败 HTTP {e.code}: {body or e.reason}。"
+                "如果使用云端 API，请在 configs/config.local.yaml 中明确指定 generation.model。"
             ) from e
         except urllib.error.URLError as e:
             raise RuntimeError(
-                f"无法直连 {self.base_url}/models: {e}"
+                f"无法连接 {self.base_url}/models: {e}"
             ) from e
 
         if not models:
             raise RuntimeError(
-                f"无法从 {self.base_url}/models 获取可用模型列表，请在 configs/config.yaml 中手动指定 generation.model。"
+                f"无法从 {self.base_url}/models 获取可用模型列表，请在 configs/config.local.yaml 中手动指定 generation.model。"
             )
         self._resolved_model = models[0]
         return self._resolved_model
@@ -97,7 +118,7 @@ class LocalOpenAIClient:
             ) from e
         except urllib.error.URLError as e:
             raise RuntimeError(
-                f"无法连接本地模型服务 {url}，请确认 Tailscale 在线且端口可达: {e}"
+                f"无法连接模型服务 {url}，请检查网络、API Base URL 或 configs/config.local.yaml 配置: {e}"
             ) from e
 
         choices = data.get("choices", [])

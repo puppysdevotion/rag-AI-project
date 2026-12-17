@@ -1,0 +1,28 @@
+# 组员本地 API 覆盖配置模板
+# 使用方法：复制本文件并重命名为 configs/config.local.yaml（已加入 .gitignore，不会上传泄露密钥）
+# 取消对应方案的注释并填入自己的 API Key 即可。
+
+generation:
+  # === 方案 1：DeepSeek 官方 API（推荐，便宜且中文强） ===
+  base_url: "https://api.deepseek.com/v1"
+  api_key: "sk-your-deepseek-api-key"
+  model: "deepseek-chat"
+  bypass_proxy: "auto"
+
+  # === 方案 2：阿里云百炼 / 通义千问 OpenAI 兼容接口 ===
+  # base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  # api_key: "sk-your-dashscope-api-key"
+  # model: "qwen-plus"
+  # bypass_proxy: "auto"
+
+  # === 方案 3：硅基流动 SiliconFlow（免费额度多，支持 Qwen2.5 / DeepSeek） ===
+  # base_url: "https://api.siliconflow.cn/v1"
+  # api_key: "sk-your-siliconflow-api-key"
+  # model: "Qwen/Qwen2.5-7B-Instruct"
+  # bypass_proxy: "auto"
+
+  # === 方案 4：本机 Ollama（完全免费离线） ===
+  # base_url: "http://127.0.0.1:11434/v1"
+  # api_key: "ollama"
+  # model: "qwen2.5:7b"
+  # bypass_proxy: "auto"

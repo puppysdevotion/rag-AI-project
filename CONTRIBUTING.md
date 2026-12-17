@@ -32,7 +32,37 @@
 
 ---
 
-## 三、 标准 Git 开发流程（新手可直接照抄）
+## 三、 无 Tailscale 组员如何接入自己的 API（4 种方式任选）
+
+仓库默认配置指向组长的 Tailscale 本地模型。**没有 Tailscale 的组员完全不需要改 `configs/config.yaml`**，任选以下一种方式即可 30 秒接入自己的 API（支持 DeepSeek、通义千问、硅基流动、本机 Ollama 等所有 OpenAI 兼容接口）：
+
+### 方式 1（最推荐）：创建本地私有配置 `configs/config.local.yaml`
+```powershell
+copy configs\config.local.example.yaml configs\config.local.yaml
+```
+打开 `configs/config.local.yaml`，取消注释对应的平台并填入自己的 `api_key` 与 `model` 即可。
+> 安全保障：`configs/config.local.yaml` 已写入 `.gitignore`，`git push` 时绝不会把你的个人 API Key 上传到 GitHub。
+
+### 方式 2：通过环境变量临时覆盖
+```powershell
+$env:RAG_API_BASE_URL="https://api.deepseek.com/v1"
+$env:RAG_API_KEY="sk-你的密钥"
+$env:RAG_MODEL="deepseek-chat"
+python experiments/run_eval.py
+```
+
+### 方式 3：在 Web 演示界面侧边栏直接填写
+启动 `python -m streamlit run app/demo_streamlit.py` 后，展开左侧 **「🔌 自定义模型 API」** 面板填入即可实时切换。
+
+### 方式 4：启动本地 HTTP REST API 服务（端口 `8000`）
+```powershell
+python app/api_server.py --host 0.0.0.0 --port 8000
+```
+提供 `GET /health` 与 `POST /api/ask` 接口，请求 JSON 中支持可选字段 `api_base_url`、`api_key`、`model` 动态指定任意 OpenAI 兼容模型接口。
+
+---
+
+## 四、 标准 Git 开发流程（新手可直接照抄）
 
 ```powershell
 # 1. 克隆仓库到本地
