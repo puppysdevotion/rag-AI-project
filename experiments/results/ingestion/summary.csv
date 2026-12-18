@@ -1,0 +1,5 @@
+﻿strategy,size,chunks,Recall@4,MRR@4
+fixed,400,213,1.0,0.96875
+section,200,691,1.0,0.9375
+section,400,551,1.0,0.90625
+section,600,533,1.0,0.9375

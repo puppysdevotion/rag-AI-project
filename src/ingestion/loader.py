@@ -105,6 +105,11 @@ def chunk_document(
     """将单个文件切分为 DocumentChunk 列表"""
     doc_id = file_path.stem
     doc_name = file_path.name
+    if file_path.suffix.lower() == '.md':
+        content = file_path.read_text(encoding='utf-8-sig')
+        if content.startswith('<!-- policy '):
+            from src.ingestion.policy_chunks import split_policy
+            return split_policy(file_path, content, chunk_size, chunk_overlap, strategy, _split_by_fixed_window)
     pages = load_raw_file(file_path)
     result: List[DocumentChunk] = []
     chunk_idx = 0
