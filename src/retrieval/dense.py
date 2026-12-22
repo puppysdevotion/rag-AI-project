@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+from src.retrieval import index_cache
 import re
 import urllib.request
 from collections import Counter
@@ -38,6 +40,8 @@ class DenseRetriever(BaseRetriever):
         api_key: str = "EMPTY",
     ) -> None:
         self.backend = backend
+        self.cache_hit = False
+        self.cache_enabled = os.getenv("RAG_CACHE", "1") != "0"
         self.model_name = model_name
         self.api_base_url = api_base_url.rstrip("/")
         self.api_key = api_key
@@ -60,7 +64,7 @@ class DenseRetriever(BaseRetriever):
                 from sentence_transformers import SentenceTransformer
 
                 self._st_model = SentenceTransformer(self.model_name)
-            vecs = self._st_model.encode(texts, normalize_embeddings=True)
+            vecs = self._st_model.encode(texts, normalize_embeddings=True, batch_size=int(os.getenv("RAG_BATCH", "16")))
             return np.asarray(vecs, dtype="float32")
 
         if self.backend == "openai_api":
@@ -91,7 +95,13 @@ class DenseRetriever(BaseRetriever):
         if not self.chunks:
             return
 
+        path = index_cache.cache_path(self) if self.cache_enabled and self.backend != "openai_api" else None
+        cached = index_cache.load(path, len(self.chunks)) if path else None
+        self.cache_hit = cached is not None
         if self.backend == "tfidf_cosine":
+            if self.cache_hit:
+                self._idf, self._doc_vecs, self._doc_norms = cached
+                return
             df: Counter[str] = Counter()
             raw_tfs: List[Counter[str]] = []
             for ch in self.chunks:
@@ -110,11 +120,15 @@ class DenseRetriever(BaseRetriever):
                 norm = math.sqrt(sum(v * v for v in vec.values())) or 1e-12
                 self._doc_vecs.append(vec)
                 self._doc_norms.append(norm)
+            if path:
+                index_cache.save(path, [self._idf, self._doc_vecs, self._doc_norms])
             return
 
         # sentence_transformers / openai_api
         texts = [c.text for c in self.chunks]
-        self._embeddings = self._encode_texts(texts)
+        self._embeddings = cached if self.cache_hit else self._encode_texts(texts)
+        if path and not self.cache_hit:
+            index_cache.save(path, self._embeddings)
         try:
             import faiss
 
@@ -158,7 +172,7 @@ class DenseRetriever(BaseRetriever):
         ]
 
     def search(self, query: str, top_k: int = 5) -> List[RetrievedChunk]:
-        if not self.chunks:
+        if not self.chunks or top_k <= 0 or not query.strip():
             return []
         if self.backend == "tfidf_cosine":
             return self._search_tfidf(query, top_k)
@@ -180,7 +194,7 @@ class DenseRetriever(BaseRetriever):
         for rank, (sim, idx) in enumerate(pairs, start=1):
             if idx < 0:
                 continue
-            norm_score = max(0.0, min(1.0, (sim + 1.0) / 2.0 if sim < 0 else sim))
+            norm_score = max(0.0, min(1.0, sim))
             results.append(
                 RetrievedChunk(
                     chunk=self.chunks[idx],

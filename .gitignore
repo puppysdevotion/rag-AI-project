@@ -18,6 +18,9 @@ Thumbs.db
 configs/config.local.yaml
 .env
 
+# Local index cache (Direction B)
+/data/index/
+
 # Temporary ablation or cache files
 data/processed/_ablation_chunks.jsonl
 *.tmp

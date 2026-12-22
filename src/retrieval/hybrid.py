@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Dict, List
 
 from src.retrieval.base import BaseReranker, BaseRetriever
@@ -24,12 +25,19 @@ class HybridRerankRetriever(BaseRetriever):
         self.reranker = reranker
         self.recall_top_n = recall_top_n
         self.rrf_k = rrf_k
+        self.expand = os.getenv("RAG_EXPAND", "0") == "1"
+        self.skip_rerank = False
 
     def build(self, chunks: List[DocumentChunk]) -> None:
         self.bm25.build(chunks)
         self.dense.build(chunks)
 
     def search(self, query: str, top_k: int = 5) -> List[RetrievedChunk]:
+        if not query.strip() or top_k <= 0:
+            return []
+        if self.expand:
+            from src.retrieval.rewrite import expand_query
+            query = expand_query(query)
         bm25_hits = self.bm25.search(query, top_k=self.recall_top_n)
         dense_hits = self.dense.search(query, top_k=self.recall_top_n)
 
@@ -59,4 +67,6 @@ class HybridRerankRetriever(BaseRetriever):
             for idx, cid in enumerate(fused_ids[: self.recall_top_n], start=1)
         ]
 
+        if self.skip_rerank:
+            return candidates[:top_k]
         return self.reranker.rerank(query, candidates, top_k=top_k)

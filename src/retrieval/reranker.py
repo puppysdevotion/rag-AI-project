@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from typing import List
 
 from src.retrieval.base import BaseReranker
@@ -14,6 +15,9 @@ class HeuristicReranker(BaseReranker):
     """零依赖轻量级重排器：结合词汇覆盖率、关键词命中密度与初筛分数"""
 
     name = "heuristic_reranker"
+
+    def __init__(self, evidence=None):
+        self.evidence = os.getenv("RAG_EVIDENCE", "0") == "1" if evidence is None else evidence
 
     def rerank(
         self, query: str, candidates: List[RetrievedChunk], top_k: int = 5
@@ -32,6 +36,9 @@ class HeuristicReranker(BaseReranker):
             title_overlap = len(q_set & title_tokens) / max(1, len(q_set))
             # 融合初筛归一化分 + 词汇覆盖 + 标题相关性
             combined = 0.45 * cand.norm_score + 0.40 * overlap + 0.15 * title_overlap
+            if self.evidence:
+                from src.retrieval.rewrite import evidence_score
+                combined = evidence_score(query, cand.chunk.text, combined)
             combined = max(0.0, min(1.0, combined))
             rescored.append(
                 RetrievedChunk(
@@ -75,7 +82,9 @@ class CrossEncoderReranker(BaseReranker):
             return []
         model = self._get_model()
         pairs = [(query, c.chunk.text) for c in candidates]
-        raw_scores = model.predict(pairs)
+        # Request logits explicitly so the calibration transform is applied once.
+        from torch.nn import Identity
+        raw_scores = model.predict(pairs, activation_fn=Identity(), batch_size=8)
 
         rescored: List[RetrievedChunk] = []
         for cand, raw in zip(candidates, raw_scores):
