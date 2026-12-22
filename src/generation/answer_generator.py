@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, Iterator, List, Tuple
 
 from src.generation.llm_client import LocalOpenAIClient
-from src.generation.prompts import build_qa_messages
+from src.generation.prompts import VERIFICATION_PROMPT, build_qa_messages
 from src.schemas import CitationItem, QAResponse, RetrievedChunk
 
 
@@ -34,14 +35,56 @@ def _extract_json_block(raw_text: str) -> Dict[str, Any] | None:
     return None
 
 
-def _extract_inline_citations(text: str, max_idx: int) -> List[int]:
-    """从回答正文中提取合法的 [1], [2] 引用编号，过滤越界编号"""
-    found = [int(m) for m in re.findall(r"\[(\d+)\]", text)]
-    valid: List[int] = []
-    for idx in found:
-        if 1 <= idx <= max_idx and idx not in valid:
-            valid.append(idx)
-    return valid
+INLINE_CITATION = re.compile(r"\[([0-9]+)\]")
+SENTENCE_END = re.compile(r"(?:[。！？!?]+|\.(?=\s|$|\[[0-9]+\]))(?:[ \t]*\[[0-9]+\])*")
+
+
+def _inline_citations(text: str, max_idx: int) -> Tuple[List[int], bool]:
+    allowed = {str(idx): idx for idx in range(1, max_idx + 1)}
+    tokens = INLINE_CITATION.findall(text)
+    indices = list(dict.fromkeys(allowed[token] for token in tokens if token in allowed))
+    return indices, all(token in allowed for token in tokens)
+
+
+def _sentences(answer: str) -> Iterator[str]:
+    for line in answer.splitlines():
+        line = re.sub(r"^\s*(?:[-*]|[0-9]+[.)])\s+", "", line)
+        start = 0
+        for boundary in SENTENCE_END.finditer(line):
+            yield line[start:boundary.end()]
+            start = boundary.end()
+        if start < len(line):
+            yield line[start:]
+
+
+@dataclass(frozen=True)
+class MarginGate:
+    base_threshold: float
+    min_margin: float
+    adjustment: float
+
+    def __post_init__(self) -> None:
+        if not all(0 <= value <= 1 for value in (self.base_threshold, self.min_margin, self.adjustment)):
+            raise ValueError("分差门控参数必须在 [0, 1] 范围内")
+
+    def threshold(self, margin: float | None) -> float:
+        if margin is None:
+            return self.base_threshold
+        if margin < self.min_margin:
+            return min(1.0, self.base_threshold + self.adjustment)
+        return max(0.0, self.base_threshold - self.adjustment)
+
+
+def retrieval_gate_scores(retrieved: List[RetrievedChunk]) -> Tuple[float, float | None]:
+    if not retrieved:
+        return 0.0, None
+    leader = max(retrieved, key=lambda item: item.norm_score)
+    next_score = max(
+        (item.norm_score for item in retrieved if item.chunk.doc_id != leader.chunk.doc_id),
+        default=None,
+    )
+    margin = None if next_score is None else leader.norm_score - next_score
+    return leader.norm_score, margin
 
 
 class GroundedAnswerGenerator:
@@ -55,6 +98,8 @@ class GroundedAnswerGenerator:
         enable_retrieval_gate: bool = True,
         score_thresholds: Dict[str, float] | None = None,
         require_valid_citation: bool = True,
+        verify_claims: bool = False,
+        margin_gates: Dict[str, MarginGate] | None = None,
     ) -> None:
         self.llm = llm_client
         self.temperature = temperature
@@ -66,6 +111,63 @@ class GroundedAnswerGenerator:
             "hybrid_rerank": 0.22,
         }
         self.require_valid_citation = require_valid_citation
+        self.verify_claims = verify_claims
+        self.margin_gates = margin_gates or {}
+
+    def _check_claims(
+        self, answer: str, retrieved: List[RetrievedChunk]
+    ) -> str:
+        claims = []
+        for sentence in _sentences(answer):
+            claim = INLINE_CITATION.sub("", sentence).strip()
+            if not any(char.isalnum() for char in claim):
+                continue
+            indices, valid = _inline_citations(sentence, len(retrieved))
+            if not indices or not valid:
+                return "missing_valid_citation"
+            claims.append({
+                "id": len(claims) + 1,
+                "claim": claim,
+                "evidence": [
+                    {
+                        "citation": idx,
+                        "document": retrieved[idx - 1].chunk.doc_name,
+                        "section": retrieved[idx - 1].chunk.section,
+                        "text": retrieved[idx - 1].chunk.text,
+                    }
+                    for idx in indices
+                ],
+            })
+        if not claims:
+            return "missing_valid_citation"
+
+        try:
+            raw = self.llm.chat(
+                messages=[
+                    {"role": "system", "content": VERIFICATION_PROMPT},
+                    {"role": "user", "content": json.dumps(claims, ensure_ascii=False)},
+                ],
+                temperature=0.0,
+                max_tokens=self.max_tokens,
+            )
+        except (RuntimeError, OSError, ValueError):
+            return "citation_verification_failed"
+        parsed = _extract_json_block(raw) or {}
+        verdicts = parsed.get("verdicts")
+        if not isinstance(verdicts, list) or len(verdicts) != len(claims):
+            return "citation_verification_failed"
+        by_id = {}
+        for verdict in verdicts:
+            if (
+                not isinstance(verdict, dict)
+                or type(verdict.get("id")) is not int
+                or type(verdict.get("supported")) is not bool
+            ):
+                return "citation_verification_failed"
+            by_id[verdict["id"]] = verdict["supported"]
+        if by_id.keys() != set(range(1, len(claims) + 1)):
+            return "citation_verification_failed"
+        return "" if all(by_id.values()) else "citation_not_supported"
 
     def _build_citations(
         self, indices: List[int], retrieved: List[RetrievedChunk]
@@ -84,6 +186,8 @@ class GroundedAnswerGenerator:
                         page=ch.page,
                         snippet=ch.text,
                         norm_score=rc.norm_score,
+                        source_url=str(ch.metadata.get("source_url") or ""),
+                        location=ch.evidence_location,
                     )
                 )
         return items
@@ -91,12 +195,14 @@ class GroundedAnswerGenerator:
     def check_retrieval_gate(
         self, retrieval_mode: str, retrieved: List[RetrievedChunk]
     ) -> Tuple[bool, float, float]:
-        """第一层拒答门控：检查最高归一化检索分数是否达到阈值"""
+        """返回门控结果、最高检索分和本次实际使用的阈值。"""
         threshold = float(self.score_thresholds.get(retrieval_mode, 0.2))
-        top_score = max((r.norm_score for r in retrieved), default=0.0)
+        top_score, margin = retrieval_gate_scores(retrieved)
         if not self.enable_retrieval_gate:
             return True, top_score, threshold
-        return (len(retrieved) > 0 and top_score >= threshold), top_score, threshold
+        if gate := self.margin_gates.get(retrieval_mode):
+            threshold = gate.threshold(margin)
+        return bool(retrieved) and top_score >= threshold, top_score, threshold
 
     def generate(
         self,
@@ -109,12 +215,16 @@ class GroundedAnswerGenerator:
             retrieval_mode, retrieved
         )
         if not passed:
+            detail = (
+                f"最高相关性得分 {top_score:.2f}，本次门槛 {threshold:.2f}"
+                if retrieved else "未检索到规章片段"
+            )
             return QAResponse(
                 question=question,
                 retrieval_mode=retrieval_mode,
                 answer=(
                     "抱歉，当前知识库中未检索到与您的问题足够相关的规章依据"
-                    f"（最高相关性得分 {top_score:.2f} < 阈值 {threshold:.2f}），"
+                    f"（{detail}），"
                     "为避免编造信息，系统暂不作答。"
                 ),
                 refused=True,
@@ -134,48 +244,63 @@ class GroundedAnswerGenerator:
 
         parsed = _extract_json_block(raw_output)
         if parsed is not None:
-            can_answer = bool(parsed.get("can_answer", True))
-            answer = str(parsed.get("answer", "")).strip()
-            missing_info = str(parsed.get("missing_info", "")).strip()
+            can_answer = parsed.get("can_answer") is True
+            answer = parsed["answer"].strip() if isinstance(parsed.get("answer"), str) else ""
+            missing_info = parsed["missing_info"].strip() if isinstance(parsed.get("missing_info"), str) else ""
+            missing_kind = parsed.get("missing_kind")
             raw_cites = parsed.get("citations", [])
-            cite_indices: List[int] = []
-            if isinstance(raw_cites, list):
-                for c in raw_cites:
-                    if isinstance(c, int) and 1 <= c <= len(retrieved) and c not in cite_indices:
-                        cite_indices.append(c)
-            # 同时合并正文中实际出现的 [n] 编号
-            for idx in _extract_inline_citations(answer, len(retrieved)):
-                if idx not in cite_indices:
-                    cite_indices.append(idx)
         else:
             # 回退解析：非 JSON 输出时提取正文与引用
             answer = re.sub(r"<think>.*?</think>", "", raw_output, flags=re.DOTALL).strip()
             refusal_keywords = ("证据不足", "无法回答", "未提及", "没有相关规定", "无法确定")
             can_answer = not any(kw in answer for kw in refusal_keywords)
-            missing_info = "" if can_answer else "请补充更多上下文条件或具体制度名称。"
-            cite_indices = _extract_inline_citations(answer, len(retrieved))
+            missing_info = ""
+            missing_kind = None
+            raw_cites = None
 
         if not can_answer:
+            refusal_answer = "现有知识库证据不足，无法准确回答该问题。"
+            if missing_kind == "question_context" and missing_info:
+                refusal_answer = "还需要确认适用条件，才能依据规章回答。"
+                missing_info = missing_info.rstrip("。！？?!") + "？"
             return QAResponse(
                 question=question,
                 retrieval_mode=retrieval_mode,
-                answer=answer or "现有知识库证据不足，无法准确回答该问题。",
+                answer=refusal_answer,
                 refused=True,
                 refusal_reason="llm_insufficient_evidence",
-                missing_info=missing_info or "请补充具体适用对象、年份或相关条款名称。",
+                missing_info=missing_info or "如有对应的规章文件或条款，请提供后重试。",
                 citations=[],
                 retrieved_chunks=retrieved,
                 raw_llm_output=raw_output,
             )
 
-        # 后置引用校验：防止模型无依据作答
-        if self.require_valid_citation and not cite_indices:
+        cite_indices, valid_inline = _inline_citations(answer, len(retrieved))
+        valid_metadata = parsed is None or (
+            isinstance(raw_cites, list)
+            and all(type(idx) is int for idx in raw_cites)
+            and set(raw_cites) == set(cite_indices)
+        )
+        refusal_reason = ""
+        if not answer or (
+            self.require_valid_citation and not (cite_indices and valid_inline and valid_metadata)
+        ):
+            refusal_reason = "missing_valid_citation"
+        elif self.verify_claims:
+            refusal_reason = self._check_claims(answer, retrieved)
+
+        if refusal_reason:
+            refusal_answers = {
+                "missing_valid_citation": "系统未能将回答绑定到有效的原始证据片段。",
+                "citation_not_supported": "引用的规章无法支持回答中的全部关键结论。",
+                "citation_verification_failed": "系统暂时无法完成引用证据核查。",
+            }
             return QAResponse(
                 question=question,
                 retrieval_mode=retrieval_mode,
-                answer="系统未能将回答绑定到有效的原始证据片段，为保证可信度，本次回答已降级拒答。",
+                answer=refusal_answers[refusal_reason],
                 refused=True,
-                refusal_reason="missing_valid_citation",
+                refusal_reason=refusal_reason,
                 missing_info="请尝试换一种更具体的问法，或检查知识库是否包含对应条款。",
                 citations=[],
                 retrieved_chunks=retrieved,

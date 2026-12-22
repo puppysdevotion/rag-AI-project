@@ -46,6 +46,13 @@ class Tests(unittest.TestCase):
         self.assertFalse(b.cache_hit)
         self.assertEqual(b.search(" "), [])
 
+    def test_cache_publish_lock_does_not_stop_retrieval(self):
+        a = DenseRetriever()
+        with patch("src.retrieval.index_cache.os.replace", side_effect=PermissionError):
+            a.build(self.chunks)
+        self.assertEqual(a.search("休学")[0].chunk.chunk_id, "1")
+        self.assertEqual(list(self.dir.iterdir()), [])
+
     def test_vector_cache_mock(self):
         import numpy as np
         a = DenseRetriever("sentence_transformers")

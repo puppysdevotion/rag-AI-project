@@ -25,7 +25,12 @@ def save(path, obj):
                 import numpy as np
                 np.save(f, obj, allow_pickle=False)
             f.close()
-            os.replace(tmp, path)
+            try:
+                os.replace(tmp, path)
+            except PermissionError:
+                # Windows can lock the destination while another process reads it.
+                # The built index is already available in memory.
+                pass
         finally:
             f.close()
             tmp.unlink(missing_ok=True)

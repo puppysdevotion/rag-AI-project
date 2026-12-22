@@ -10,13 +10,14 @@ import argparse
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from experiments.run_eval import compute_retrieval_metrics, load_eval_set
+from experiments.run_eval import compute_retrieval_metrics, load_eval_set, validate_eval_corpus
 from src.config_loader import resolve_path
 from src.ingestion import ingest_directory
 from src.pipeline import DomainRAGPipeline
@@ -81,7 +82,7 @@ def run_chunk_size_ablation(
 ) -> str:
     chunk_sizes = chunk_sizes or [200, 400, 600]
     raw_dir = resolve_path(pipeline.config["paths"]["raw_data_dir"])
-    tmp_chunks = resolve_path("data/processed/_ablation_chunks.jsonl")
+    tmp_chunks = resolve_path(pipeline.config["paths"]["processed_chunks_path"]).with_name("_ablation_chunks.jsonl")
     strategy = pipeline.config["ingestion"].get("strategy", "section")
     overlap = int(pipeline.config["ingestion"].get("chunk_overlap", 60))
 
@@ -132,12 +133,14 @@ def main() -> None:
     args = parser.parse_args()
 
     pipeline = DomainRAGPipeline()
-    pipeline.build_knowledge_base(rebuild_chunks=True)
     eval_path = resolve_path(pipeline.config["paths"]["eval_data_path"])
     eval_items = load_eval_set(eval_path)
-
-    part1 = run_threshold_ablation(pipeline, eval_items, mode=args.mode)
-    part2 = run_chunk_size_ablation(pipeline, eval_items, mode=args.mode)
+    with TemporaryDirectory(prefix="rag_policy_ablation_") as scratch:
+        pipeline.config["paths"]["processed_chunks_path"] = str(Path(scratch) / "chunks.jsonl")
+        pipeline.build_knowledge_base(rebuild_chunks=True)
+        validate_eval_corpus(eval_items, pipeline.chunks)
+        part1 = run_threshold_ablation(pipeline, eval_items, mode=args.mode)
+        part2 = run_chunk_size_ablation(pipeline, eval_items, mode=args.mode)
 
     report = "# 消融实验结果汇总\n\n" + part1 + "\n\n" + part2 + "\n"
     out_dir = resolve_path(pipeline.config["paths"]["results_dir"])

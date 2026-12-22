@@ -8,6 +8,7 @@ from typing import Any, Dict, List
 
 from src.config_loader import load_config, resolve_path
 from src.generation import GroundedAnswerGenerator, LocalOpenAIClient
+from src.generation.answer_generator import MarginGate
 from src.ingestion import ingest_directory, load_chunks
 from src.retrieval import (
     BM25Retriever,
@@ -84,6 +85,11 @@ class DomainRAGPipeline:
             enable_retrieval_gate=bool(ref_cfg.get("enable_retrieval_gate", True)),
             score_thresholds=ref_cfg.get("score_thresholds", {}),
             require_valid_citation=bool(ref_cfg.get("require_valid_citation", True)),
+            verify_claims=bool(ref_cfg.get("verify_claims", False)),
+            margin_gates={
+                mode: MarginGate(**settings)
+                for mode, settings in ref_cfg.get("margin_gates", {}).items()
+            } if ref_cfg.get("enable_margin_gate", False) else None,
         )
 
     def build_knowledge_base(self, rebuild_chunks: bool = True) -> int:

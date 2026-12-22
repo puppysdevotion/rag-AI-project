@@ -11,6 +11,7 @@ import re
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +21,7 @@ if str(ROOT) not in sys.path:
 from src.config_loader import resolve_path
 from src.generation.llm_client import LocalOpenAIClient
 from src.pipeline import DomainRAGPipeline
+from src.schemas import DocumentChunk
 
 JUDGE_SYSTEM_PROMPT = """你是一个严格、客观的 RAG 问答系统评测裁判。
 请根据【标准答案】和【系统引用的原始证据】，对【系统回答】进行三项二元判定，严格返回 JSON：
@@ -43,6 +45,24 @@ def load_eval_set(path: Path) -> List[Dict[str, Any]]:
             if line:
                 items.append(json.loads(line))
     return items
+
+
+def validate_eval_corpus(items: List[Dict[str, Any]], chunks: List[DocumentChunk]) -> None:
+    by_doc: Dict[str, List[str]] = {}
+    for chunk in chunks:
+        by_doc.setdefault(chunk.doc_id, []).append(chunk.text)
+    invalid = []
+    for item in items:
+        doc_ids = item.get("gold_doc_ids", [])
+        related_docs = item.get("related_doc_ids", [])
+        if (item["answerable"] and not doc_ids) or any(doc not in by_doc for doc in [*doc_ids, *related_docs]):
+            invalid.append(f"{item['id']} 缺少目标文档")
+            continue
+        texts = [text for doc in doc_ids for text in by_doc[doc]]
+        if any(not any(part in text for text in texts) for part in item.get("gold_evidence", [])):
+            invalid.append(f"{item['id']} 缺少标注的证据文本")
+    if invalid:
+        raise ValueError("评测集与当前知识库不匹配。" + "、".join(invalid))
 
 
 def compute_retrieval_metrics(
@@ -129,12 +149,15 @@ def evaluate_mode(
 ) -> Dict[str, Any]:
     records: List[Dict[str, Any]] = []
     answerable_metrics = []
+    evidence_hits: List[bool] = []
 
     total_refusal_correct = 0
     false_refusals = 0
     missed_refusals = 0
     n_answerable = 0
     n_unanswerable = 0
+    n_clarify = 0
+    forwarded_clarify = 0
 
     answer_correct_cnt = 0
     citation_correct_cnt = 0
@@ -147,6 +170,7 @@ def evaluate_mode(
         answerable = bool(item["answerable"])
         gold_docs = item.get("gold_doc_ids", [])
         gold_answer = item.get("gold_answer", "")
+        gold_evidence = item.get("gold_evidence", [])
 
         if retrieval_only:
             t0 = time.perf_counter()
@@ -156,6 +180,7 @@ def evaluate_mode(
             refused = not passed
             citations = []
             answer = ""
+            missing_info = ""
             refusal_reason = "" if passed else "retrieval_below_threshold"
         else:
             resp = pipeline.ask(q, retrieval_mode=mode)
@@ -164,11 +189,17 @@ def evaluate_mode(
             refused = resp.refused
             citations = [c.to_dict() for c in resp.citations]
             answer = resp.answer
+            missing_info = resp.missing_info
             refusal_reason = resp.refusal_reason
 
         latencies.append(elapsed_ms)
         ret_doc_ids = [r.chunk.doc_id for r in retrieved]
         rm = compute_retrieval_metrics(ret_doc_ids, gold_docs)
+        evidence_hit = None
+        if answerable and gold_evidence:
+            texts = [hit.chunk.text for hit in retrieved if hit.chunk.doc_id in gold_docs]
+            evidence_hit = all(any(part in text for text in texts) for part in gold_evidence)
+            evidence_hits.append(evidence_hit)
 
         judge_res: Dict[str, Any] = {
             "answer_correct": None,
@@ -182,8 +213,9 @@ def evaluate_mode(
             answerable_metrics.append(rm)
             if refused:
                 false_refusals += 1
-                judge_res["answer_correct"] = False
-                judge_res["has_hallucination"] = False
+                if not retrieval_only:
+                    judge_res["answer_correct"] = False
+                    judge_res["has_hallucination"] = False
             else:
                 total_refusal_correct += 1
                 answered_total += 1
@@ -204,36 +236,49 @@ def evaluate_mode(
                 else:
                     if doc_cite_hit:
                         citation_correct_cnt += 1
+        elif retrieval_only and item.get("expected_action") == "clarify":
+            n_clarify += 1
+            forwarded_clarify += not refused
         else:
             n_unanswerable += 1
             if refused:
                 total_refusal_correct += 1
-                judge_res["has_hallucination"] = False
+                if not retrieval_only:
+                    judge_res["has_hallucination"] = False
             else:
                 missed_refusals += 1
                 answered_total += 1
-                # 对不可回答样本强行编造作答，直接计为幻觉
-                hallucination_cnt += 1
-                judge_res["has_hallucination"] = True
-                judge_res["reason"] = "不可回答样本未拒答（漏拒幻觉）"
+                if not retrieval_only:
+                    hallucination_cnt += 1
+                    judge_res["has_hallucination"] = True
+                judge_res["reason"] = "不可回答样本通过门控" if retrieval_only else "不可回答样本未拒答"
 
         records.append(
             {
                 "id": item["id"],
                 "question": q,
                 "question_type": item.get("question_type", ""),
+                "expected_action": item.get("expected_action", "answer" if answerable else "refuse"),
                 "answerable": answerable,
                 "gold_doc_ids": gold_docs,
+                "related_doc_ids": item.get("related_doc_ids", []),
                 "gold_answer": gold_answer,
+                "gold_evidence": gold_evidence,
+                "expected_refusal": item.get("expected_refusal", ""),
+                "expected_followup": item.get("expected_followup", ""),
+                "source_clause": item.get("source_clause", ""),
                 "retrieved_doc_ids": ret_doc_ids,
+                "retrieved_chunk_ids": [hit.chunk.chunk_id for hit in retrieved],
                 "top_norm_score": round(
                     max((r.norm_score for r in retrieved), default=0.0), 4
                 ),
                 "recall_at_k": round(rm["recall"], 4),
                 "mrr": round(rm["mrr"], 4),
+                "evidence_hit": evidence_hit,
                 "refused": refused,
                 "refusal_reason": refusal_reason,
                 "answer": answer,
+                "missing_info": missing_info,
                 "citations": citations,
                 "judge": judge_res,
                 "latency_ms": round(elapsed_ms, 2),
@@ -245,7 +290,7 @@ def evaluate_mode(
     avg_recall = sum(m["recall"] for m in answerable_metrics) / max(1, len(answerable_metrics))
     avg_mrr = sum(m["mrr"] for m in answerable_metrics) / max(1, len(answerable_metrics))
     hit_rate = sum(m["hit"] for m in answerable_metrics) / max(1, len(answerable_metrics))
-    refusal_acc = total_refusal_correct / max(1, len(eval_items))
+    refusal_acc = total_refusal_correct / max(1, n_answerable + n_unanswerable)
     false_refusal_rate = false_refusals / max(1, n_answerable)
     missed_refusal_rate = missed_refusals / max(1, n_unanswerable)
     answer_acc = (
@@ -259,16 +304,19 @@ def evaluate_mode(
 
     return {
         "mode": mode,
+        "retrieval_only": retrieval_only,
         "summary": {
             f"Recall@{pipeline.top_k}": round(avg_recall, 4),
+            f"EvidenceHit@{pipeline.top_k}": round(sum(evidence_hits) / len(evidence_hits), 4) if evidence_hits else None,
             "MRR": round(avg_mrr, 4),
             "HitRate": round(hit_rate, 4),
-            "AnswerAcc": round(answer_acc, 4),
-            "CitationAcc": round(citation_acc, 4),
-            "HallucinationRate": round(hallucination_rate, 4),
+            "AnswerAcc": round(answer_acc, 4) if use_judge and not retrieval_only else None,
+            "CitationAcc": round(citation_acc, 4) if not retrieval_only else None,
+            "HallucinationRate": round(hallucination_rate, 4) if use_judge and not retrieval_only else None,
             "RefusalAcc": round(refusal_acc, 4),
             "FalseRefusalRate": round(false_refusal_rate, 4),
             "MissedRefusalRate": round(missed_refusal_rate, 4),
+            **({"ClarificationForwarded": forwarded_clarify, "ClarificationCount": n_clarify} if n_clarify else {}),
             "AvgLatencyMs": round(avg_latency_ms, 1),
         },
         "records": records,
@@ -276,16 +324,19 @@ def evaluate_mode(
 
 
 def format_markdown_table(results: List[Dict[str, Any]], top_k: int) -> str:
+    def percent(value: float | None) -> str:
+        return "—" if value is None else f"{value:.2%}"
+
     header = (
-        f"| 检索方案 | Recall@{top_k} | MRR | 问答正确率 | 引用正确率 | 幻觉率 ↓ | 拒答准确率 | 误拒率 ↓ | 漏拒率 ↓ | 平均耗时 (ms) |\n"
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+        f"| 检索方案 | 文档 Recall@{top_k} | 证据命中@{top_k} | MRR | 问答正确率 | 引用正确率 | 幻觉率 ↓ | 拒答准确率 | 误拒率 ↓ | 漏拒率 ↓ | 平均耗时 (ms) |\n"
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
     )
     rows = [header]
     for res in results:
         s = res["summary"]
         rows.append(
-            f"| `{res['mode']}` | {s[f'Recall@{top_k}']:.2%} | {s['MRR']:.4f} | "
-            f"{s['AnswerAcc']:.2%} | {s['CitationAcc']:.2%} | {s['HallucinationRate']:.2%} | "
+            f"| `{res['mode']}` | {s[f'Recall@{top_k}']:.2%} | {percent(s[f'EvidenceHit@{top_k}'])} | {s['MRR']:.4f} | "
+            f"{percent(s['AnswerAcc'])} | {percent(s['CitationAcc'])} | {percent(s['HallucinationRate'])} | "
             f"{s['RefusalAcc']:.2%} | {s['FalseRefusalRate']:.2%} | {s['MissedRefusalRate']:.2%} | "
             f"{s['AvgLatencyMs']:.1f} |"
         )
@@ -310,13 +361,18 @@ def main() -> None:
         action="store_true",
         help="关闭 LLM-as-a-Judge（跳过问答正确率与细粒度幻觉率判定以加快速度）",
     )
+    parser.add_argument("--dataset", type=Path, help="指定额外的 JSONL 评测题集")
+    parser.add_argument("--output-dir", type=Path, help="指定本次评测的结果目录")
     args = parser.parse_args()
 
     pipeline = DomainRAGPipeline()
-    pipeline.build_knowledge_base(rebuild_chunks=True)
+    with TemporaryDirectory(prefix="rag_policy_eval_") as scratch:
+        pipeline.config["paths"]["processed_chunks_path"] = str(Path(scratch) / "chunks.jsonl")
+        pipeline.build_knowledge_base(rebuild_chunks=True)
 
-    eval_path = resolve_path(pipeline.config["paths"]["eval_data_path"])
+    eval_path = resolve_path(args.dataset or pipeline.config["paths"]["eval_data_path"])
     eval_items = load_eval_set(eval_path)
+    validate_eval_corpus(eval_items, pipeline.chunks)
     print(
         f"加载评测集共 {len(eval_items)} 条样本 | 模式: {args.modes} | "
         f"LLM-as-a-Judge: {not args.no_judge and not args.retrieval_only}"
@@ -335,7 +391,9 @@ def main() -> None:
         all_results.append(res)
         print(json.dumps(res["summary"], ensure_ascii=False, indent=2))
 
-    out_dir = resolve_path(pipeline.config["paths"]["results_dir"])
+    out_dir = resolve_path(args.output_dir or pipeline.config["paths"]["results_dir"])
+    if args.retrieval_only:
+        out_dir /= "retrieval"
     out_dir.mkdir(parents=True, exist_ok=True)
 
     details_path = out_dir / "eval_details.json"
@@ -345,9 +403,15 @@ def main() -> None:
 
     md_table = format_markdown_table(all_results, pipeline.top_k)
     summary_path = out_dir / "summary.md"
-    summary_path.write_text(
-        "# 检索与可信拒答对比实验结果\n\n" + md_table + "\n", encoding="utf-8"
-    )
+    heading = "# 检索与可信拒答对比实验结果\n\n"
+    context = f"题集 `{eval_path.name}`，共 {len(eval_items)} 题。证据命中要求标注的证据串均出现在目标文档的召回片段中。\n\n"
+    if args.retrieval_only:
+        context += "本次只测检索和第一层门控。拒答统计描述门控行为，问答、引用和幻觉指标未测。\n\n"
+        if n_clarify := all_results[0]["summary"].get("ClarificationCount"):
+            context += f"{n_clarify} 道追问题单独统计放行数，详见逐题记录和汇总字段 `ClarificationForwarded`。\n\n"
+    elif args.no_judge:
+        context += "本次关闭模型裁判，引用正确率只检查是否引用了目标文档。\n\n"
+    summary_path.write_text(heading + context + md_table + "\n", encoding="utf-8")
 
     print("\n================ 实验结果汇总 ================\n")
     print(md_table)

@@ -32,8 +32,10 @@ def print_response(resp) -> None:
             if len(snippet) > 120:
                 snippet = snippet[:120] + "..."
             print(
-                f"  [{c.index}] {c.doc_name} | {c.section} (第{c.page}页, 相关性={c.norm_score:.2f})"
+                f"  [{c.index}] {c.doc_name} | {c.section} ({c.location or f'第 {c.page} 页'}, 相关性={c.norm_score:.2f})"
             )
+            if c.source_url:
+                print(f"      来源: {c.source_url}")
             print(f"      原文: {snippet}")
     print("=" * 68 + "\n")
 
@@ -42,9 +44,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="领域知识库问答系统 CLI 演示")
     parser.add_argument(
         "--mode",
-        default="hybrid_rerank",
         choices=["bm25", "dense", "hybrid_rerank"],
-        help="检索模式",
+        help="检索模式，省略时使用配置中的默认方案",
     )
     parser.add_argument("--question", type=str, default="", help="单次提问（留空则进入交互模式）")
     args = parser.parse_args()
@@ -60,7 +61,7 @@ def main() -> None:
         return
 
     print("输入问题开始测试（输入 /mode bm25|dense|hybrid_rerank 切换模式，输入 exit 退出）：\n")
-    mode = args.mode
+    mode = args.mode or pipeline.default_mode
     while True:
         try:
             q = input(f"[{mode}] 请输入问题 > ").strip()

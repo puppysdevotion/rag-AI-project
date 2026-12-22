@@ -9,8 +9,8 @@ paths:
   raw_data_dir: "data/raw"
   processed_chunks_path: "data/processed/chunks.jsonl"
   index_dir: "data/index"
-  eval_data_path: "data/eval/qa_eval.jsonl"
-  results_dir: "experiments/results"
+  eval_data_path: "data/eval/policy_eval.jsonl"
+  results_dir: "experiments/results/grounded_qa/policy_eval"
 
 ingestion:
   chunk_size: 400          # 单块最大字符数（成员2可做消融实验：300 / 400 / 600）
@@ -18,7 +18,7 @@ ingestion:
   strategy: "section"      # "section"（按标题与段落感知切分）或 "fixed"（固定滑窗切分）
 
 retrieval:
-  default_mode: "hybrid_rerank"   # 可选: "bm25" | "dense" | "hybrid_rerank"
+  default_mode: "bm25"            # 当前正式库人工验收题证据命中率最高，可选: "bm25" | "dense" | "hybrid_rerank"
   top_k: 4                        # 最终送入 LLM 的证据条数
   recall_top_n: 12                # 混合检索初筛召回数
   rrf_k: 60                       # RRF 融合平滑常数
@@ -63,5 +63,14 @@ refusal:
     bm25: 0.18
     dense: 0.18
     hybrid_rerank: 0.22
-  # 严格引用校验：若非拒答但模型未返回任何有效引用编号，是否降级为拒答
+  # 严格引用校验：正文与 JSON 引用编号必须一致，且全部指向当前证据
   require_valid_citation: true
+  # 使用同一个模型核对逐句引用，每个候选回答至多增加一次调用
+  verify_claims: true
+  # 分差配置按检索模式标定，正式对比时可按需启用
+  enable_margin_gate: false
+  margin_gates:
+    hybrid_rerank:
+      base_threshold: 0.35
+      min_margin: 0.06
+      adjustment: 0.04

@@ -25,3 +25,7 @@ configs/config.local.yaml
 data/processed/_ablation_chunks.jsonl
 *.tmp
 *.log
+
+# Reproducible per-question evaluation outputs
+/experiments/results/grounded_qa/**/eval_details.json
+/experiments/results/grounded_qa/**/details.json

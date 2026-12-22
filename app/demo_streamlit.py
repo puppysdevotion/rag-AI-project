@@ -88,14 +88,16 @@ tab_qa, tab_compare, tab_eval = st.tabs(
 )
 
 with tab_qa:
+    modes = ["bm25", "dense", "hybrid_rerank"]
     mode = st.radio(
         "选择检索方案",
-        options=["hybrid_rerank", "dense", "bm25"],
+        options=modes,
+        index=modes.index(pipe.default_mode),
         horizontal=True,
         format_func=lambda m: {
             "bm25": "方案 A：BM25 关键词检索",
             "dense": "方案 B：向量检索 (Dense)",
-            "hybrid_rerank": "方案 C：混合检索 + 重排序 (推荐)",
+            "hybrid_rerank": "方案 C：混合检索 + 重排序",
         }[m],
     )
     question = st.text_input(
@@ -133,7 +135,9 @@ with tab_qa:
                         f"[{c.index}] {c.doc_name} · {c.section}（相关性 {c.norm_score:.2f}）",
                         expanded=True,
                     ):
-                        st.caption(f"片段 ID: `{c.chunk_id}` ｜ 第 {c.page} 页")
+                        st.caption(f"片段 ID: `{c.chunk_id}` ｜ {c.location or f'第 {c.page} 页'}")
+                        if c.source_url.startswith(("https://", "http://")):
+                            st.markdown(f"[查看原始文件](<{c.source_url}>)")
                         st.markdown(c.snippet)
             else:
                 st.caption("本次无正式引用片段，以下为初筛候选片段供核查拒答依据：")
@@ -177,6 +181,8 @@ with tab_compare:
 with tab_eval:
     results_dir = resolve_path(pipe.config["paths"]["results_dir"])
     summary_file = results_dir / "summary.md"
+    if not summary_file.exists():
+        summary_file = results_dir / "retrieval" / "summary.md"
     ablation_file = results_dir / "ablation_summary.md"
     failure_file = results_dir / "failure_cases.md"
 

@@ -18,6 +18,17 @@ class DocumentChunk:
     text: str
     metadata: Dict[str, Any] = field(default_factory=dict)
 
+    @property
+    def evidence_location(self) -> str:
+        location = ["网页正文" if self.metadata.get("locator") == "html" else f"第 {self.page} 页"]
+        if article := self.metadata.get("article"):
+            location.append(str(article))
+        table_id = self.metadata.get("table_id")
+        table_row = self.metadata.get("table_row")
+        if table_id is not None and table_row is not None:
+            location.append(f"表 {table_id} 第 {table_row} 条数据行")
+        return " · ".join(location)
+
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
@@ -70,6 +81,8 @@ class CitationItem:
     page: int
     snippet: str
     norm_score: float
+    source_url: str = ""
+    location: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
