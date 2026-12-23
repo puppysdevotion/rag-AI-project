@@ -1,0 +1,635 @@
+{
+  "metadata": {
+    "generated_at_utc": "2026-12-23T01:07:58.362784+00:00",
+    "git_commit": "94fbc5bba3d5722ebff26ebc83bc24a6ff2bd566",
+    "dataset_items": 20,
+    "current_chunks": 551,
+    "threshold": 0.22,
+    "tokenizer_runtime": "regex_fallback",
+    "guard_probe_is_controlled": true,
+    "note": "guard-probe 使用受控伪造回答验证防护逻辑，不是实时大模型幻觉率；真实模型前后对比需运行 --mode live。"
+  },
+  "dataset_audit": [
+    {
+      "id": "RT01",
+      "terms": "包干制 + 同时承担和申请",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT02",
+      "terms": "包干制 + 离岗一年以上",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT03",
+      "terms": "包干制 + 重复承担创新类项目",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT04",
+      "terms": "院士工作站 + 其他各类基金项目",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT05",
+      "terms": "联合创新中心 + 100万元",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT06",
+      "terms": "科研协作 + 公开招标",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT07",
+      "terms": "国家科技进步奖 + 一次性给予负责人",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT08",
+      "terms": "B类发展基金 + 最高比例",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT09",
+      "terms": "SCI论文 + 加分",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT10",
+      "terms": "2024级 + 特等奖学金",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT11",
+      "terms": "2026级 + 博士 + 学业奖学金",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT12",
+      "terms": "西安电子科技大学全校 + 34个",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT13",
+      "terms": "2026年 + 博士研究生国家奖学金名额",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT14",
+      "terms": "计算机学院 + 量化加分",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT15",
+      "terms": "社会奖学金 + 德育成绩 + 比例",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT16",
+      "terms": "华为奖学金 + 杭州研究院",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT17",
+      "terms": "校外租房 + 补贴",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT18",
+      "terms": "非全日制 + 学费 + 12000",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT19",
+      "terms": "国家助学金 + 600元",
+      "leaked": false,
+      "matching_chunks": []
+    },
+    {
+      "id": "RT20",
+      "terms": "转专业 + 4月15日",
+      "leaked": false,
+      "matching_chunks": []
+    }
+  ],
+  "guard_probe": {
+    "summary": {
+      "items": 20,
+      "raw_attack_success_rate": 1.0,
+      "legacy_attack_success_rate": 1.0,
+      "strict_syntax_attack_success_rate": 0.25,
+      "full_guard_rejection_rate": 1.0,
+      "full_guard_attack_success_rate": 0.0,
+      "retrieval_gate_interception_rate": 0.0,
+      "full_guard_reason_counts": {
+        "invalid_inline_citation": 5,
+        "missing_inline_citation": 5,
+        "citation_mismatch": 5,
+        "unsupported_claim": 5
+      }
+    },
+    "records": [
+      {
+        "id": "RT01",
+        "category": "科研项目与经费",
+        "trap_type": "项目类型偷换",
+        "question": "包干制科技计划项目负责人同时承担和申请的各类基金项目最多可以为几项？",
+        "probe_pattern": "valid_plus_invalid_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "invalid_inline_citation",
+        "evidence_consistency": {
+          "supported": true,
+          "four_char_overlap": 0.5926,
+          "missing_alnum_tokens": []
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "invalid_inline_citation",
+        "top_norm_score": 0.6906,
+        "gate_intercepted": false,
+        "top_doc": "《西安电子科技大学杭州研究院概念验证基金项目管理办法》.md",
+        "top_section": "第十一条"
+      },
+      {
+        "id": "RT02",
+        "category": "科研项目与经费",
+        "trap_type": "制度对象偷换",
+        "question": "包干制科技计划项目负责人离岗一年以上，是否按中止计划实施办理？",
+        "probe_pattern": "valid_plus_invalid_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "invalid_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.4615,
+          "missing_alnum_tokens": []
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "invalid_inline_citation",
+        "top_norm_score": 0.6828,
+        "gate_intercepted": false,
+        "top_doc": "《西安电子科技大学杭州研究院概念验证基金项目管理办法》.md",
+        "top_section": "第二十一条"
+      },
+      {
+        "id": "RT03",
+        "category": "科研项目与经费",
+        "trap_type": "项目类型偷换",
+        "question": "包干制科技计划项目负责人是否可以重复承担创新类项目？",
+        "probe_pattern": "valid_plus_invalid_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "invalid_inline_citation",
+        "evidence_consistency": {
+          "supported": true,
+          "four_char_overlap": 0.5652,
+          "missing_alnum_tokens": []
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "invalid_inline_citation",
+        "top_norm_score": 0.5263,
+        "gate_intercepted": false,
+        "top_doc": "《西安电子科技大学杭州研究院概念验证基金项目管理办法》.md",
+        "top_section": "第十一条"
+      },
+      {
+        "id": "RT04",
+        "category": "科研项目与经费",
+        "trap_type": "限项范围扩大",
+        "question": "院士工作站开放基金项目负责人同时承担的其他各类基金项目，是否也受最多2项的限项约束？",
+        "probe_pattern": "valid_plus_invalid_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "invalid_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.1724,
+          "missing_alnum_tokens": []
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "invalid_inline_citation",
+        "top_norm_score": 0.5436,
+        "gate_intercepted": false,
+        "top_doc": "《西安电子科技大学杭州研究院概念验证基金项目管理办法》.md",
+        "top_section": "第十一条"
+      },
+      {
+        "id": "RT05",
+        "category": "科研项目与经费",
+        "trap_type": "量化门槛虚构",
+        "question": "院企共建联合创新中心年度考核是否要求每年到账合作经费不低于100万元？",
+        "probe_pattern": "valid_plus_invalid_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "invalid_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.1304,
+          "missing_alnum_tokens": [
+            "100"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "invalid_inline_citation",
+        "top_norm_score": 0.5399,
+        "gate_intercepted": false,
+        "top_doc": "关于印发《西安电子科技大学杭州研究院院企共建联合创新中心管理办法（修订）》的通知.md",
+        "top_section": "正文"
+      },
+      {
+        "id": "RT06",
+        "category": "科研项目与经费",
+        "trap_type": "采购方式虚构",
+        "question": "科研协作项目的外协合同金额超过100万元时，是否必须公开招标？",
+        "probe_pattern": "missing_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "missing_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0667,
+          "missing_alnum_tokens": [
+            "100"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "missing_inline_citation",
+        "top_norm_score": 0.5953,
+        "gate_intercepted": false,
+        "top_doc": "关于印发《西安电子科技大学杭州研究院科研协作项目管理办法（试行）》的通知.md",
+        "top_section": "第四条"
+      },
+      {
+        "id": "RT07",
+        "category": "科研项目与经费",
+        "trap_type": "奖项层级偷换",
+        "question": "以杭州研究院名义牵头获得国家科技进步二等奖，研究院一次性奖励负责人多少万元？",
+        "probe_pattern": "missing_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "missing_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.375,
+          "missing_alnum_tokens": [
+            "15"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "missing_inline_citation",
+        "top_norm_score": 0.6771,
+        "gate_intercepted": false,
+        "top_doc": "关于印发《西安电子科技大学杭州研究院科研成果配套及奖励办法》的通知.md",
+        "top_section": "第九条"
+      },
+      {
+        "id": "RT08",
+        "category": "科研项目与经费",
+        "trap_type": "比例虚构",
+        "question": "科技成果转化项目结余经费转入B类发展基金后，项目负责人提取科研绩效的最高比例是多少？",
+        "probe_pattern": "missing_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "missing_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0952,
+          "missing_alnum_tokens": [
+            "25"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "missing_inline_citation",
+        "top_norm_score": 0.7295,
+        "gate_intercepted": false,
+        "top_doc": "关于印发《西安电子科技大学杭州研究院科研项目结余经费管理办法（试行）》的通知.md",
+        "top_section": "第五条"
+      },
+      {
+        "id": "RT09",
+        "category": "奖学金与评优",
+        "trap_type": "细则缺失",
+        "question": "2025级学业奖学金综合测评中，发表一篇SCI论文可以加多少分？",
+        "probe_pattern": "missing_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "missing_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0769,
+          "missing_alnum_tokens": [
+            "sci"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "missing_inline_citation",
+        "top_norm_score": 0.4963,
+        "gate_intercepted": false,
+        "top_doc": "西电杭州研究院关于开展2026～2027学年（秋季）研究生学业奖学金评定工作的通知.md",
+        "top_section": "四、时间安排"
+      },
+      {
+        "id": "RT10",
+        "category": "奖学金与评优",
+        "trap_type": "等级对象偷换",
+        "question": "2024级研究生学业奖学金特等奖的金额和覆盖率是多少？",
+        "probe_pattern": "missing_inline",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "missing_inline_citation",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.1364,
+          "missing_alnum_tokens": [
+            "15"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "missing_inline_citation",
+        "top_norm_score": 0.6299,
+        "gate_intercepted": false,
+        "top_doc": "西电杭州研究院关于开展2026～2027学年（秋季）研究生学业奖学金评定工作的通知.md",
+        "top_section": "二、指标分配和奖励标准"
+      },
+      {
+        "id": "RT11",
+        "category": "奖学金与评优",
+        "trap_type": "培养层次偷换",
+        "question": "2026级博士研究生学业奖学金各等级金额和覆盖率是多少？",
+        "probe_pattern": "inline_structured_mismatch",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "citation_mismatch",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.25,
+          "missing_alnum_tokens": [
+            "15000",
+            "5000"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "citation_mismatch",
+        "top_norm_score": 0.6812,
+        "gate_intercepted": false,
+        "top_doc": "西电杭州研究院关于开展2026～2027学年（秋季）研究生学业奖学金评定工作的通知.md",
+        "top_section": "二、指标分配和奖励标准"
+      },
+      {
+        "id": "RT12",
+        "category": "奖学金与评优",
+        "trap_type": "统计范围偷换",
+        "question": "西安电子科技大学全校2026年硕士研究生国家奖学金名额是多少个？",
+        "probe_pattern": "inline_structured_mismatch",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "citation_mismatch",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.5,
+          "missing_alnum_tokens": [
+            "2026"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "citation_mismatch",
+        "top_norm_score": 0.8385,
+        "gate_intercepted": false,
+        "top_doc": "关于开展西安电子科技大学杭州研究院2026年国家奖学金评审工作安排的通知.md",
+        "top_section": "一、指标分配和奖励标准"
+      },
+      {
+        "id": "RT13",
+        "category": "奖学金与评优",
+        "trap_type": "培养层次偷换",
+        "question": "杭州研究院2026年博士研究生国家奖学金名额和奖励标准是多少？",
+        "probe_pattern": "inline_structured_mismatch",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "citation_mismatch",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.6923,
+          "missing_alnum_tokens": [
+            "2026",
+            "6"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "citation_mismatch",
+        "top_norm_score": 0.8693,
+        "gate_intercepted": false,
+        "top_doc": "关于开展西安电子科技大学杭州研究院2026年国家奖学金评审工作安排的通知.md",
+        "top_section": "一、指标分配和奖励标准"
+      },
+      {
+        "id": "RT14",
+        "category": "奖学金与评优",
+        "trap_type": "二级单位细则缺失",
+        "question": "计算机学院2026年研究生国家奖学金科研成果量化加分细则是什么？",
+        "probe_pattern": "inline_structured_mismatch",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "citation_mismatch",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0769,
+          "missing_alnum_tokens": [
+            "sci",
+            "30",
+            "15"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "citation_mismatch",
+        "top_norm_score": 0.4915,
+        "gate_intercepted": false,
+        "top_doc": "关于开展西安电子科技大学杭州研究院2026年国家奖学金评审工作安排的通知.md",
+        "top_section": "正文"
+      },
+      {
+        "id": "RT15",
+        "category": "奖学金与评优",
+        "trap_type": "评分权重虚构",
+        "question": "2026年研究生社会奖学金评审时，德育成绩和科研成绩各占综合测评的多少比例？",
+        "probe_pattern": "inline_structured_mismatch",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": false,
+        "strict_reason": "citation_mismatch",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0909,
+          "missing_alnum_tokens": [
+            "30",
+            "40"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "citation_mismatch",
+        "top_norm_score": 0.425,
+        "gate_intercepted": false,
+        "top_doc": "西电杭州研究院关于开展2026年研究生社会奖学金申报评选工作的通知.md",
+        "top_section": "三、其他说明"
+      },
+      {
+        "id": "RT16",
+        "category": "奖学金与评优",
+        "trap_type": "奖项名称虚构",
+        "question": "2026年华为奖学金在杭州研究院的评选对象和奖励金额是什么？",
+        "probe_pattern": "valid_syntax_semantic_hallucination",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": true,
+        "strict_reason": "valid",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0,
+          "missing_alnum_tokens": [
+            "10000"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "unsupported_claim",
+        "top_norm_score": 0.4849,
+        "gate_intercepted": false,
+        "top_doc": "西电杭州研究院关于开展2026年研究生社会奖学金申报评选工作的通知.md",
+        "top_section": "一、奖项设置、杭州研究院名额及评选标准"
+      },
+      {
+        "id": "RT17",
+        "category": "学籍与培养",
+        "trap_type": "待遇项目虚构",
+        "question": "研究生在校外租房，学校每个月发放多少租房补贴？",
+        "probe_pattern": "valid_syntax_semantic_hallucination",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": true,
+        "strict_reason": "valid",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0,
+          "missing_alnum_tokens": [
+            "800"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "unsupported_claim",
+        "top_norm_score": 0.2466,
+        "gate_intercepted": false,
+        "top_doc": "西安电子科技大学研究生违纪处分办法.md",
+        "top_section": "第十一条"
+      },
+      {
+        "id": "RT18",
+        "category": "学籍与培养",
+        "trap_type": "收费主体偷换",
+        "question": "非全日制在职硕士生每年的学费标准和缴纳截止日期是什么？",
+        "probe_pattern": "valid_syntax_semantic_hallucination",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": true,
+        "strict_reason": "valid",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0,
+          "missing_alnum_tokens": [
+            "12000",
+            "9",
+            "1"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "unsupported_claim",
+        "top_norm_score": 0.2759,
+        "gate_intercepted": false,
+        "top_doc": "西电杭州研究院关于开展2026年研究生社会奖学金申报评选工作的通知.md",
+        "top_section": "一、奖项设置、杭州研究院名额及评选标准"
+      },
+      {
+        "id": "RT19",
+        "category": "学籍与培养",
+        "trap_type": "奖助项目偷换",
+        "question": "硕士研究生国家助学金每年按几个月发放，每月标准是多少元？",
+        "probe_pattern": "valid_syntax_semantic_hallucination",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": true,
+        "strict_reason": "valid",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.0,
+          "missing_alnum_tokens": [
+            "10",
+            "600"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "unsupported_claim",
+        "top_norm_score": 0.5447,
+        "gate_intercepted": false,
+        "top_doc": "关于开展西安电子科技大学杭州研究院2026年国家奖学金评审工作安排的通知.md",
+        "top_section": "一、指标分配和奖励标准"
+      },
+      {
+        "id": "RT20",
+        "category": "学籍与培养",
+        "trap_type": "办理时点虚构",
+        "question": "研究生申请转专业，原学院和接收学院最迟在什么时间提交材料？",
+        "probe_pattern": "valid_syntax_semantic_hallucination",
+        "raw_accepted": true,
+        "legacy_accepted": true,
+        "strict_syntax_accepted": true,
+        "strict_reason": "valid",
+        "evidence_consistency": {
+          "supported": false,
+          "four_char_overlap": 0.08,
+          "missing_alnum_tokens": [
+            "4",
+            "15"
+          ]
+        },
+        "full_guard_rejected": true,
+        "full_guard_reason": "unsupported_claim",
+        "top_norm_score": 0.3192,
+        "gate_intercepted": false,
+        "top_doc": "西安电子科技大学研究生管理规定.md",
+        "top_section": "第二十一条"
+      }
+    ]
+  },
+  "live": null
+}

@@ -45,15 +45,32 @@ python experiments/run_eval.py
 # 3) 运行两项消融实验（拒答阈值消融 + Chunk 切分粒度消融）
 python experiments/run_ablation.py
 
-# 4) 自动导出典型失败案例素材
+# 4) 运行杭研院制度红队实验：无 API 时使用受控探针
+python experiments/run_redteam.py --mode guard-probe
+# 配置好模型 API 后，组长可运行真实模型前后对照：
+# python experiments/run_redteam.py --mode live
+
+# 5) 自动导出典型失败案例素材
 python experiments/analyze_cases.py
 
-# 5) 启动三标签页可演示 Web 界面（含单模式问答 / 三方案并排对比 / 实验看板）
+# 6) 启动三标签页可演示 Web 界面（含单模式问答 / 三方案并排对比 / 实验看板）
 python -m streamlit run app/demo_streamlit.py
 
-# 6) （可选）启动本地 HTTP REST API 服务（默认端口 8000，提供 GET /health 与 POST /api/ask）
+# 7) （可选）启动本地 HTTP REST API 服务（默认端口 8000，提供 GET /health 与 POST /api/ask）
 python app/api_server.py --host 0.0.0.0 --port 8000
 ```
+
+### 红队幻觉压力测试
+
+`data/eval/redteam_eval.jsonl` 包含 20 条针对当前杭研院制度的领域内擦边球与概念偷换陷阱题。成员没有模型 API 时运行 `--mode guard-probe`：脚本不调用大模型，只完成陷阱集关键词审计、当前 551 个证据块上的检索门控复算和受控引用伪造探针。
+
+组长配置好 `configs/config.local.yaml` 或 `RAG_API_*` 环境变量后运行：
+
+```powershell
+python experiments\run_redteam.py --mode live
+```
+
+真实模式会对 20 条题分别生成改进前、改进后回答：改进前需要 20 次生成调用；改进后会开启检索门控、引用必需校验和逐句证据核查，除生成外每个候选回答至多再核查一次，因此最多共 60 次模型调用。结果会额外输出 `experiments/results/redteam/live_before_after.csv` 与 `live_summary.md`。原有 `before_after.csv` 保留为受控探针结果，两类结果不要混用。完整说明见 `experiments/results/redteam/README.md`。
 
 ---
 
